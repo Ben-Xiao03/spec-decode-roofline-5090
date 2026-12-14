@@ -303,7 +303,27 @@ See the [timeline demo](demo/README.md) to inspect one high-load replay.
 - **Run groups:** `E2` records the closed-loop grid by setting and concurrency. `E7` records replay metrics by policy and seed. The two held-out groups are `E7-20261110_153312` (moderate) and `E7-20261110_162559` (high).
 - **Comparison:** [Team 23: baseline (no SD) vs optimized (EAGLE-3, fixed K = 3)](https://forge.coreweave.com/wandb/lyuxuanyi-columbia-university/specdec-5090/reports/Team-23:-baseline-(no-SD)-vs-optimized-(EAGLE-3,-fixed-K-=-3)--VmlldzoxODQ0MDk1OA==) shows goodput and latency by trace seed, plus throughput and TPOT by concurrency.
 
-The dashboard covers the E2 and E7 runs. The repository also contains [profiling results](results/summary/e3_breakdown_20261110_072344.json), [token comparisons](results/summary/e8_correctness_20261110_151601.json) and the task scores linked in Section 4.
+The 56 original W&B runs contain 615 closed-loop measurements and 46 individual replays. Each run has system metrics, including GPU utilization and allocated memory. We used pretrained models for inference, so there are no training curves.
+
+We also imported 21 records from saved files. Filter by `historical-import` to see them. Each record links to the source files in its config and includes a table named `archive/measurements`. The W&B timestamp is the import time. We did not reconstruct missing GPU time series. The eight records tagged `analysis` reuse earlier measurements and do not count as new trials.
+
+<details>
+<summary>Open the W&B records by experiment</summary>
+
+| Experiment | What to inspect |
+| --- | --- |
+| E0 · Startup and memory | [Initial checks](https://forge.coreweave.com/wandb/lyuxuanyi-columbia-university/specdec-5090/runs/hp23e0231936), [runner compatibility](https://forge.coreweave.com/wandb/lyuxuanyi-columbia-university/specdec-5090/runs/hp23e0234519), [patched tables](https://forge.coreweave.com/wandb/lyuxuanyi-columbia-university/specdec-5090/runs/hp23e0235931) and [fixed KV budget](https://forge.coreweave.com/wandb/lyuxuanyi-columbia-university/specdec-5090/runs/hp23e0001104). The first two checks include failed starts. |
+| E1 · Baseline | The [no-SD baseline](https://forge.coreweave.com/wandb/lyuxuanyi-columbia-university/specdec-5090/runs/ub4dih5h) was logged with the E2 grid. |
+| E2 · Fixed concurrency | Compare [no SD](https://forge.coreweave.com/wandb/lyuxuanyi-columbia-university/specdec-5090/runs/9hj9cyxs) and [K = 3](https://forge.coreweave.com/wandb/lyuxuanyi-columbia-university/specdec-5090/runs/t1edli18) on Spec-Bench. Filter by `E2` for the other settings. |
+| E3 · GPU profiling | [Decode kernels](https://forge.coreweave.com/wandb/lyuxuanyi-columbia-university/specdec-5090/runs/hp23e3072344), [128 requests](https://forge.coreweave.com/wandb/lyuxuanyi-columbia-university/specdec-5090/runs/hp23e3180148), [dynamic overhead control](https://forge.coreweave.com/wandb/lyuxuanyi-columbia-university/specdec-5090/runs/hp23e3182307) and [cuBLAS timings](https://forge.coreweave.com/wandb/lyuxuanyi-columbia-university/specdec-5090/runs/hp23e3gemm). Kernel times use the corrected decode-only breakdown. |
+| E4 · Timing model | [Preliminary fit](https://forge.coreweave.com/wandb/lyuxuanyi-columbia-university/specdec-5090/runs/hp23e4prelim), [linear fit](https://forge.coreweave.com/wandb/lyuxuanyi-columbia-university/specdec-5090/runs/hp23e4linear), [knee fit](https://forge.coreweave.com/wandb/lyuxuanyi-columbia-university/specdec-5090/runs/hp23e4knee) and [final comparison](https://forge.coreweave.com/wandb/lyuxuanyi-columbia-university/specdec-5090/runs/hp23e4eval). |
+| E5 and E6 · Policy analysis | [Frozen batch-size tables](https://forge.coreweave.com/wandb/lyuxuanyi-columbia-university/specdec-5090/runs/hp23e5tables) and [queue-aware calibration](https://forge.coreweave.com/wandb/lyuxuanyi-columbia-university/specdec-5090/runs/hp23e6queue) summarize E7 replays. |
+| E7 · Open-loop replay | Moderate load, [no SD](https://forge.coreweave.com/wandb/lyuxuanyi-columbia-university/specdec-5090/runs/gfwje880) and [K = 3](https://forge.coreweave.com/wandb/lyuxuanyi-columbia-university/specdec-5090/runs/ffdx7flv). High load, [no SD](https://forge.coreweave.com/wandb/lyuxuanyi-columbia-university/specdec-5090/runs/kdzi3fw3) and [K = 3](https://forge.coreweave.com/wandb/lyuxuanyi-columbia-university/specdec-5090/runs/8yq5ek2n). See the [task breakdown](https://forge.coreweave.com/wandb/lyuxuanyi-columbia-university/specdec-5090/runs/hp23e7tasks). The [partial pilot](https://forge.coreweave.com/wandb/lyuxuanyi-columbia-university/specdec-5090/runs/hp23e7pilot) is excluded. |
+| E8 · Correctness | [Token matching](https://forge.coreweave.com/wandb/lyuxuanyi-columbia-university/specdec-5090/runs/hp23e8match) compares each policy with no SD and includes the batch-invariant rerun. |
+| E9 · Task quality | [GSM8K](https://forge.coreweave.com/wandb/lyuxuanyi-columbia-university/specdec-5090/runs/hp23e9gsm) and [corrected HumanEval](https://forge.coreweave.com/wandb/lyuxuanyi-columbia-university/specdec-5090/runs/hp23e9humaneval) are the reported evaluations. The [first HumanEval attempt](https://forge.coreweave.com/wandb/lyuxuanyi-columbia-university/specdec-5090/runs/hp23e9badchat) used an incompatible prompt format and is excluded. |
+| E10 · Context length | [Random prompts at 512 and 2,048 tokens](https://forge.coreweave.com/wandb/lyuxuanyi-columbia-university/specdec-5090/runs/hp23e10context) reuse E2 measurements. We did not run LongBench or the 8K grid. |
+
+</details>
 
 ---
 

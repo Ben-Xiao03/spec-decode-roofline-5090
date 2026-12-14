@@ -64,6 +64,8 @@ def main() -> None:
 
     runs = wandb.Api().runs(f"{ENTITY}/{PROJECT}")
     for run in runs:
+        if "historical-import" in run.tags:
+            continue  # Archive names are not live benchmark settings.
         tags = sorted(set(run.tags) | set(planned_tags(run.name)))
         print(f"{run.name:<40} {', '.join(tags)}")
         if args.apply and tags != sorted(run.tags):
