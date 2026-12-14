@@ -15,6 +15,8 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
+from specdec5090.costmodel.fit import fit
+
 MODELS = {"linear": ("linear", 40.0), "knee32": ("knee", 32.0), "knee40": ("knee", 40.0)}
 
 
@@ -26,3 +28,8 @@ def ape_stats(pred, y) -> dict:
     y = np.asarray(y, dtype=float)
     ape = np.abs(np.asarray(pred, dtype=float) - y) / y
     return {"mape": round(float(ape.mean()), 4), "max_ape": round(float(ape.max()), 4), "n": int(y.size)}
+
+
+def fit_model(d, name):
+    kind, knee = MODELS[name]
+    return fit(d.B, d.Lbar, d.K, d.T_step, kind, knee)
