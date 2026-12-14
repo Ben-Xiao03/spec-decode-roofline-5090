@@ -1,12 +1,14 @@
 """E4: held-out evaluation of the step-time cost model and the best-K drop-point check.
 
 Usage:
-  python scripts/eval_costmodel.py --fit results/raw/e2/20261110_021734 results/raw/e2/20261110_042842 \
+  Python scripts/eval_costmodel.py --fit results/raw/e2/20261110_021734 results/raw/e2/20261110_042842 \
       --validate results/raw/e2/20261110_005501 results/raw/e2/20261110_064430 results/raw/e2/20261110_171854
 """
 
 from __future__ import annotations
 
+import argparse
+import json
 import sys
 from pathlib import Path
 
@@ -14,6 +16,8 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
+
+from fit_costmodel import load, prepare
 
 from specdec5090.costmodel.fit import fit
 
@@ -53,3 +57,24 @@ def fit_errors(d, name) -> dict:
         key = f"fit_{int(tr.input_len.iloc[0])}_predict_{int(held)}"
         res["leave_one_context_out"][key] = ape_stats(mm.predict(te.B, te.Lbar, te.K), te.T_step)
     return res
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--fit", nargs="+", required=True, help="E2 run directories with random-prompt rows")
+    ap.add_argument("--out", type=Path, default=ROOT / "results" / "summary" / "e4_costmodel_eval.json")
+    args = ap.parse_args()
+
+    d = prepare(load(rows_paths(args.fit)))
+
+    res = {"fit_runs": [Path(p).name for p in args.fit], "models": {}}
+    for name in MODELS:
+        res["models"][name] = fit_errors(d, name)
+
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    args.out.write_text(json.dumps(res, indent=2) + "\n")
+    print(json.dumps(res, indent=2))
+
+
+if __name__ == "__main__":
+    main()
