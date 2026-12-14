@@ -1,0 +1,410 @@
+{
+  "fit_runs": [
+    "20261110_021734",
+    "20261110_042842"
+  ],
+  "validate_runs": [
+    "20261110_005501",
+    "20261110_064430",
+    "20261110_171854"
+  ],
+  "models": {
+    "linear": {
+      "in_sample": {
+        "mape": 0.062,
+        "max_ape": 0.3631,
+        "n": 270
+      },
+      "leave_one_concurrency_out": {
+        "mape": 0.0669,
+        "max_ape": 0.3621,
+        "n": 270
+      },
+      "leave_one_context_out": {
+        "fit_2048_predict_512": {
+          "mape": 0.0968,
+          "max_ape": 0.3286,
+          "n": 144
+        },
+        "fit_512_predict_2048": {
+          "mape": 0.0946,
+          "max_ape": 0.2778,
+          "n": 126
+        }
+      },
+      "specbench_tpot": {
+        "overall": {
+          "mape": 0.2108,
+          "max_ape": 0.4298,
+          "n": 60
+        },
+        "per_concurrency": {
+          "1": {
+            "mape": 0.0476,
+            "max_ape": 0.0819,
+            "n": 6
+          },
+          "2": {
+            "mape": 0.0504,
+            "max_ape": 0.1161,
+            "n": 6
+          },
+          "4": {
+            "mape": 0.0663,
+            "max_ape": 0.118,
+            "n": 6
+          },
+          "8": {
+            "mape": 0.1703,
+            "max_ape": 0.2102,
+            "n": 6
+          },
+          "16": {
+            "mape": 0.1891,
+            "max_ape": 0.2882,
+            "n": 6
+          },
+          "32": {
+            "mape": 0.2186,
+            "max_ape": 0.3204,
+            "n": 6
+          },
+          "48": {
+            "mape": 0.2984,
+            "max_ape": 0.3417,
+            "n": 6
+          },
+          "64": {
+            "mape": 0.3154,
+            "max_ape": 0.3522,
+            "n": 6
+          },
+          "96": {
+            "mape": 0.3599,
+            "max_ape": 0.3898,
+            "n": 4
+          },
+          "128": {
+            "mape": 0.3724,
+            "max_ape": 0.4097,
+            "n": 4
+          },
+          "160": {
+            "mape": 0.3959,
+            "max_ape": 0.4298,
+            "n": 4
+          }
+        }
+      },
+      "drop_point": {
+        "concurrency": [
+          1,
+          2,
+          4,
+          8,
+          16,
+          32,
+          48,
+          64,
+          96,
+          128,
+          160
+        ],
+        "measured_best_k": [
+          4,
+          4,
+          3,
+          3,
+          4,
+          3,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "predicted_best_k": [
+          3,
+          2,
+          2,
+          2,
+          2,
+          2,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "measured_drop_to_k1": 48,
+        "predicted_drop_to_k1": 48,
+        "within_one_grid_step": true
+      }
+    },
+    "knee32": {
+      "in_sample": {
+        "mape": 0.0337,
+        "max_ape": 0.114,
+        "n": 270
+      },
+      "leave_one_concurrency_out": {
+        "mape": 0.0409,
+        "max_ape": 0.128,
+        "n": 270
+      },
+      "leave_one_context_out": {
+        "fit_2048_predict_512": {
+          "mape": 0.0384,
+          "max_ape": 0.1584,
+          "n": 144
+        },
+        "fit_512_predict_2048": {
+          "mape": 0.0735,
+          "max_ape": 0.1592,
+          "n": 126
+        }
+      },
+      "specbench_tpot": {
+        "overall": {
+          "mape": 0.1993,
+          "max_ape": 0.4773,
+          "n": 60
+        },
+        "per_concurrency": {
+          "1": {
+            "mape": 0.017,
+            "max_ape": 0.0333,
+            "n": 6
+          },
+          "2": {
+            "mape": 0.051,
+            "max_ape": 0.0578,
+            "n": 6
+          },
+          "4": {
+            "mape": 0.0759,
+            "max_ape": 0.1163,
+            "n": 6
+          },
+          "8": {
+            "mape": 0.1431,
+            "max_ape": 0.1679,
+            "n": 6
+          },
+          "16": {
+            "mape": 0.1472,
+            "max_ape": 0.1943,
+            "n": 6
+          },
+          "32": {
+            "mape": 0.1932,
+            "max_ape": 0.227,
+            "n": 6
+          },
+          "48": {
+            "mape": 0.2807,
+            "max_ape": 0.3031,
+            "n": 6
+          },
+          "64": {
+            "mape": 0.3128,
+            "max_ape": 0.3443,
+            "n": 6
+          },
+          "96": {
+            "mape": 0.358,
+            "max_ape": 0.3723,
+            "n": 4
+          },
+          "128": {
+            "mape": 0.3843,
+            "max_ape": 0.4115,
+            "n": 4
+          },
+          "160": {
+            "mape": 0.4156,
+            "max_ape": 0.4773,
+            "n": 4
+          }
+        }
+      },
+      "drop_point": {
+        "concurrency": [
+          1,
+          2,
+          4,
+          8,
+          16,
+          32,
+          48,
+          64,
+          96,
+          128,
+          160
+        ],
+        "measured_best_k": [
+          4,
+          4,
+          3,
+          3,
+          4,
+          3,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "predicted_best_k": [
+          4,
+          4,
+          3,
+          3,
+          1,
+          2,
+          2,
+          2,
+          2,
+          2,
+          1
+        ],
+        "measured_drop_to_k1": 48,
+        "predicted_drop_to_k1": 16,
+        "within_one_grid_step": false
+      }
+    },
+    "knee40": {
+      "in_sample": {
+        "mape": 0.0358,
+        "max_ape": 0.1129,
+        "n": 270
+      },
+      "leave_one_concurrency_out": {
+        "mape": 0.0445,
+        "max_ape": 0.1349,
+        "n": 270
+      },
+      "leave_one_context_out": {
+        "fit_2048_predict_512": {
+          "mape": 0.04,
+          "max_ape": 0.1524,
+          "n": 144
+        },
+        "fit_512_predict_2048": {
+          "mape": 0.0703,
+          "max_ape": 0.1684,
+          "n": 126
+        }
+      },
+      "specbench_tpot": {
+        "overall": {
+          "mape": 0.1991,
+          "max_ape": 0.4835,
+          "n": 60
+        },
+        "per_concurrency": {
+          "1": {
+            "mape": 0.0255,
+            "max_ape": 0.0371,
+            "n": 6
+          },
+          "2": {
+            "mape": 0.0536,
+            "max_ape": 0.0688,
+            "n": 6
+          },
+          "4": {
+            "mape": 0.0687,
+            "max_ape": 0.1013,
+            "n": 6
+          },
+          "8": {
+            "mape": 0.1427,
+            "max_ape": 0.2087,
+            "n": 6
+          },
+          "16": {
+            "mape": 0.1412,
+            "max_ape": 0.1945,
+            "n": 6
+          },
+          "32": {
+            "mape": 0.1893,
+            "max_ape": 0.2115,
+            "n": 6
+          },
+          "48": {
+            "mape": 0.2812,
+            "max_ape": 0.3073,
+            "n": 6
+          },
+          "64": {
+            "mape": 0.3134,
+            "max_ape": 0.3491,
+            "n": 6
+          },
+          "96": {
+            "mape": 0.3595,
+            "max_ape": 0.3782,
+            "n": 4
+          },
+          "128": {
+            "mape": 0.3859,
+            "max_ape": 0.4179,
+            "n": 4
+          },
+          "160": {
+            "mape": 0.4172,
+            "max_ape": 0.4835,
+            "n": 4
+          }
+        }
+      },
+      "drop_point": {
+        "concurrency": [
+          1,
+          2,
+          4,
+          8,
+          16,
+          32,
+          48,
+          64,
+          96,
+          128,
+          160
+        ],
+        "measured_best_k": [
+          4,
+          4,
+          3,
+          3,
+          4,
+          3,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "predicted_best_k": [
+          4,
+          4,
+          3,
+          3,
+          3,
+          2,
+          2,
+          2,
+          2,
+          2,
+          1
+        ],
+        "measured_drop_to_k1": 48,
+        "predicted_drop_to_k1": 160,
+        "within_one_grid_step": false
+      }
+    }
+  },
+  "best_on_specbench": "knee40"
+}
