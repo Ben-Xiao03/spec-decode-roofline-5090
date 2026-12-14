@@ -33,3 +33,23 @@ def ape_stats(pred, y) -> dict:
 def fit_model(d, name):
     kind, knee = MODELS[name]
     return fit(d.B, d.Lbar, d.K, d.T_step, kind, knee)
+
+
+def fit_errors(d, name) -> dict:
+    m = fit_model(d, name)
+    res = {"in_sample": ape_stats(m.predict(d.B, d.Lbar, d.K), d.T_step)}
+
+    pred, y = [], []
+    for b in sorted(d.B.unique()):
+        tr, te = d[d.B != b], d[d.B == b]
+        pred += list(fit_model(tr, name).predict(te.B, te.Lbar, te.K))
+        y += list(te.T_step)
+    res["leave_one_concurrency_out"] = ape_stats(pred, y)
+
+    res["leave_one_context_out"] = {}
+    for held in sorted(d.input_len.unique()):
+        tr, te = d[d.input_len != held], d[d.input_len == held]
+        mm = fit_model(tr, name)
+        key = f"fit_{int(tr.input_len.iloc[0])}_predict_{int(held)}"
+        res["leave_one_context_out"][key] = ape_stats(mm.predict(te.B, te.Lbar, te.K), te.T_step)
+    return res
