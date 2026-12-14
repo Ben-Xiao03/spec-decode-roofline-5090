@@ -1,0 +1,26 @@
+# Pinned versions used for the reported results.
+#
+# GPU instance (Linux, RTX 5090): the serving stack below is the one recorded in
+# results/summary/env_vast5090.txt. scripts/setup_remote.sh installs vLLM with
+# `--torch-backend=cu129`, which selects the CUDA 12.9 build of torch 2.13.0.
+# On other platforms the GPU-only lines are skipped, which leaves the analysis
+# stack that rebuilds every summary, table and figure from results/.
+
+# Serving and evaluation (GPU instance only)
+vllm==0.29.0 ; sys_platform == "linux"
+torch==2.13.0 ; sys_platform == "linux"
+flashinfer-python==0.6.18 ; sys_platform == "linux"
+triton==3.7.1 ; sys_platform == "linux"
+transformers==5.22.2 ; sys_platform == "linux"
+lm-eval[api]==0.4.13 ; sys_platform == "linux"
+wandb==0.31.0
+
+# Analysis, figures and tests (any platform)
+numpy==2.5.5
+pandas==3.1.2
+scipy==1.18.1
+PyYAML==6.0.4
+matplotlib==3.11.2
+seaborn==0.13.2
+aiohttp==3.14.5
+pytest==9.2.0
