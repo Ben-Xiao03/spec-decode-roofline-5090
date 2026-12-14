@@ -58,6 +58,32 @@ def test_missing_spec_counters():
     assert al == {}
 
 
+def test_zero_k_when_running_without_drafts():
+    """Check that windows with running requests but no drafts report K = 0."""
+    def sample(t, drafts, running):
+        return {
+            "t": t,
+            "vllm:spec_decode_num_drafts_total": drafts,
+            "vllm:spec_decode_num_draft_tokens_total": 3 * drafts,
+            "vllm:spec_decode_num_accepted_tokens_total": drafts,
+            "vllm:num_requests_running": running,
+        }
+
+    timeline = [
+        sample(0.0, 0, 1),
+        sample(1.0, 10, 1),
+        sample(6.0, 10, 5),
+        sample(7.0, 10, 5),
+        sample(11.0, 10, 0),
+        sample(12.0, 10, 0),
+    ]
+
+    actual_k, al = compute_spec_metrics(timeline, 5)
+
+    assert actual_k == {0: 3.0, 1: 0.0}
+    assert al == {0: 2.0, 1: 1.0}
+
+
 def test_time_axis():
     """Check the shared time axis."""
     assert build_time_axis(15, 5) == [0, 5, 10]
@@ -93,8 +119,8 @@ def test_invalid_bin_size():
 def test_goodput_consistency(run_name, summary_name, policy, seed):
     """Compare timeline goodput with the original summaries."""
 
-    run_dir = Path("results/raw/e7") / run_name
-    summary_path = Path("results/summary") / summary_name
+    run_dir = REPO / "results" / "raw" / "e7" / run_name
+    summary_path = REPO / "results" / "summary" / summary_name
 
     with open(summary_path, "r") as f:
         summary = json.load(f)

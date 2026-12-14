@@ -6,12 +6,6 @@ from statistics import median
 import sys
 import yaml
 
-# import matplotlib.pyplot as plt
-# from matplotlib.ticker import PercentFormatter
-# plt.rcParams["axes.prop_cycle"] = plt.cycler(
-#     color=["#0072B2", "#E69F00", "#009E73", "#CC79A7"]
-# )
-
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
 
@@ -169,10 +163,17 @@ def compute_spec_metrics(timeline, bin_size):
             - previous["vllm:spec_decode_num_accepted_tokens_total"]
         )
 
-        if drafts <= 0 or draft_tokens < 0 or accepted < 0:
+        if drafts < 0 or draft_tokens < 0 or accepted < 0:
             continue
 
         index = get_bin_index(current["t"], bin_size)
+
+        if drafts == 0:
+            # No drafts while requests are running means the policy decoded
+            # with K = 0 (speculation off), which is a value, not a gap.
+            if current.get("vllm:num_requests_running", 0) > 0:
+                totals.setdefault(index, [0, 0, 0])
+            continue
 
         if index not in totals:
             totals[index] = [0, 0, 0]
@@ -184,8 +185,12 @@ def compute_spec_metrics(timeline, bin_size):
     for index, values in totals.items():
         drafts, draft_tokens, accepted = values
 
-        actual_k[index] = draft_tokens / drafts
-        acceptance_length[index] = 1.0 + accepted / drafts
+        if drafts == 0:
+            actual_k[index] = 0.0
+            acceptance_length[index] = 1.0
+        else:
+            actual_k[index] = draft_tokens / drafts
+            acceptance_length[index] = 1.0 + accepted / drafts
 
     return actual_k, acceptance_length
 
@@ -259,8 +264,18 @@ def plot_timeline(run_dir, seed, policies, bin_size, slo, duration=180):
         color=["#0072B2", "#E69F00", "#009E73", "#CC79A7"]
     )
 
-    times = build_time_axis(duration, bin_size)
+    runs = {policy: load_run_data(run_dir, policy, seed) for policy in policies}
+
+    # Arrivals stop at `duration`, but the queue keeps draining after that,
+    # so the x-axis runs to the last metrics sample of the slowest policy.
+    end = max(
+        [duration]
+        + [r["t"] for data in runs.values() for r in data["timeline"]]
+    )
+    times = build_time_axis(end, bin_size)
     num_bins = len(times)
+    # Each value summarizes one window, so draw it at the window center.
+    times = [t + bin_size / 2 for t in times]
 
     fig, axes = plt.subplots(
         5, 1, figsize=(12, 14), sharex=True
@@ -275,7 +290,7 @@ def plot_timeline(run_dir, seed, policies, bin_size, slo, duration=180):
 
     axes[0].set_ylabel("Arrival Rate (req/s)")
     for policy in policies:
-        data = load_run_data(run_dir, policy, seed)
+        data = runs[policy]
 
         running, waiting = compute_queue_metrics(
             data["timeline"], bin_size
@@ -352,7 +367,20 @@ def plot_timeline(run_dir, seed, policies, bin_size, slo, duration=180):
 
     for ax in axes:
         ax.grid(True, alpha=0.25)
-        ax.set_xlim(0, duration)
+        ax.set_xlim(0, num_bins * bin_size)
+        ax.axvline(duration, color="gray", linestyle=":", linewidth=1)
+
+    axes[0].annotate(
+        "last arrival",
+        xy=(duration, 0),
+        xycoords=("data", "axes fraction"),
+        xytext=(-4, 4),
+        textcoords="offset points",
+        ha="right",
+        va="bottom",
+        color="gray",
+        fontsize=9,
+    )
 
     fig.tight_layout()
     return fig, axes
@@ -380,10 +408,14 @@ def main():
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
 
-    fig.savefig(args.output, dpi=200)
+    # One run writes both formats; the suffix of --output is ignored.
+    pdf = args.output.with_suffix(".pdf")
+    png = args.output.with_suffix(".png")
+    fig.savefig(pdf, metadata={"CreationDate": None})
+    fig.savefig(png, dpi=200)
     plt.close(fig)
 
-    print(f"Figure saved to {args.output}")
+    print(f"Figures saved to {pdf} and {png}")
 
 
 if __name__ == "__main__":

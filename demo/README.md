@@ -20,7 +20,7 @@ Generate the moderate-load timeline:
 python demo/plot_timeline.py \
     --run results/raw/e7/20261110_153312_main \
     --seed 101 --bin 5 \
-    --output figures/fig7_timeline_main.png
+    --output figures/fig7_timeline_main
 ```
 
 Generate the high-load timeline:
@@ -29,11 +29,11 @@ Generate the high-load timeline:
 python demo/plot_timeline.py \
     --run results/raw/e7/20261110_162559_high \
     --seed 101 --bin 5 \
-    --output figures/fig7_timeline_high.png
+    --output figures/fig7_timeline_high
 ```
 
-Use `.pdf` instead of `.png` in the output path
-to generate PDF figures.
+Each command writes both a PDF and a 200-DPI PNG
+next to the given output path.
 
 ## Arguments
 
@@ -43,11 +43,16 @@ to generate PDF figures.
 | `--seed` | Replay seed | 101 |
 | `--policies` | Comma-separated policies | nosd,k3,doc_table,ours_profile |
 | `--bin` | Window size in seconds | 5 |
-| `--duration` | Timeline duration in seconds | 180 |
+| `--duration` | Trace duration in seconds (time of the last arrival window) | 180 |
 | `--slo` | SLO configuration file | configs/slo.yaml |
-| `--output` | Output figure path | Required |
+| `--output` | Output path without extension (`.pdf` and `.png` are written) | Required |
 
 ## Timeline Panels
+
+The x-axis runs to the last metrics sample of the slowest
+policy, so the queue drain after the last arrival (dotted
+vertical line) stays visible. Each value is drawn at the
+center of its window.
 
 1. **Arrival Rate:** Requests arriving per second
    within each window, computed from the shared trace.
@@ -56,9 +61,12 @@ to generate PDF figures.
    of running and waiting requests within each window.
 
 3. **Actual K:** Ratio of draft token increments to
-   draft count increments for speculative policies.
-   Windows with missing counters or no new drafts
-   are omitted.
+   draft count increments for speculative policies,
+   i.e. the mean K of the decode steps that drafted.
+   A window where requests are running but no drafts
+   are recorded has K = 0 (speculation switched off).
+   Windows without counters (no speculation) or
+   without running requests are omitted.
 
 4. **Median TPOT:** Median TPOT of requests arriving
    within each window. Missing TPOT values are skipped.
@@ -76,8 +84,9 @@ to generate PDF figures.
 
 For seed 101, the arrival rate peaks at approximately
 16 requests per second. Speculative decoding keeps
-median TPOT below 15 ms during the peak, while
-no speculation reaches approximately 28 ms.
+median TPOT at about 15 ms or lower during the peak
+(13.4 ms for fixed K=3), while no speculation reaches
+approximately 29 ms.
 
 Fixed K=3 maintains comparable or better SLO
 attainment than the documented dynamic table.
@@ -97,10 +106,12 @@ table and 400 for the profile-derived policy.
 Fixed K=3 also maintains lower median TPOT and
 recovers SLO attainment earlier.
 
-The Actual K curves for the adaptive policies end
-because their cumulative draft counters stop
-increasing. Actual K is undefined when no new
-drafts are recorded.
+Once the running batch grows past their thresholds,
+the documented table and the profile-derived policy
+switch speculation off: their actual K is 0 from about
+65 s and 55 s, respectively, until the queue has
+drained. Fixed K=3 keeps drafting through the overload
+and clears its queue first.
 
 These observations are consistent with H2 not being
 supported. The figures illustrate seed 101 and
