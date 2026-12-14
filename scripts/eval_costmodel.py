@@ -65,17 +65,30 @@ def grid_means(v):
     return g.sort_values(["concurrency", "K"]).reset_index(drop=True)
 
 
+def specbench_tpot(m, g) -> dict:
+    pred = m.predict(g.B, g.Lbar, g.K) / g.AL
+    res = {"overall": ape_stats(pred, g.tpot), "per_concurrency": {}}
+    for c in sorted(g.concurrency.unique()):
+        sel = (g.concurrency == c).to_numpy()
+        res["per_concurrency"][str(int(c))] = ape_stats(pred[sel], g.tpot[sel])
+    return res
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--fit", nargs="+", required=True, help="E2 run directories with random-prompt rows")
+    ap.add_argument("--validate", nargs="+", required=True, help="E2 run directories with Spec-Bench rows")
     ap.add_argument("--out", type=Path, default=ROOT / "results" / "summary" / "e4_costmodel_eval.json")
     args = ap.parse_args()
 
     d = prepare(load(rows_paths(args.fit)))
+    g = grid_means(prepare(load(rows_paths(args.validate)), specbench=True))
 
-    res = {"fit_runs": [Path(p).name for p in args.fit], "models": {}}
+    res = {"fit_runs": [Path(p).name for p in args.fit],
+           "validate_runs": [Path(p).name for p in args.validate], "models": {}}
     for name in MODELS:
-        res["models"][name] = fit_errors(d, name)
+        m = fit_model(d, name)
+        res["models"][name] = {**fit_errors(d, name), "specbench_tpot": specbench_tpot(m, g)}
 
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(res, indent=2) + "\n")
