@@ -13,6 +13,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
+import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
@@ -92,6 +93,12 @@ def drop_point(m, g) -> dict:
               and abs(conc.index(m_drop) - conc.index(p_drop)) <= 1)
     return {"concurrency": conc, "measured_best_k": measured, "predicted_best_k": predicted,
             "measured_drop_to_k1": m_drop, "predicted_drop_to_k1": p_drop, "within_one_grid_step": within}
+
+
+def documented_k(conc) -> list[int]:
+    cfg = yaml.safe_load((ROOT / "configs" / "vllm_documented_table.yaml").read_text())
+    table = cfg["num_speculative_tokens_per_batch_size"]
+    return [next(k for lo, hi, k in table if lo <= c <= hi) for c in conc]
 
 
 def main() -> None:
