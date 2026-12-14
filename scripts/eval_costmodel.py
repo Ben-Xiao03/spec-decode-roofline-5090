@@ -12,6 +12,7 @@ import json
 import sys
 from pathlib import Path
 
+import matplotlib.pyplot as plt
 import numpy as np
 import yaml
 
@@ -24,6 +25,9 @@ from specdec5090.costmodel.fit import fit
 
 MODELS = {"linear": ("linear", 40.0), "knee32": ("knee", 32.0), "knee40": ("knee", 40.0)}
 K_CHOICES = range(1, 6)
+
+# Okabe-Ito colorblind-friendly palette.
+COLORS = ["#0072B2", "#E69F00", "#009E73", "#D55E00", "#CC79A7", "#56B4E9"]
 
 
 def rows_paths(dirs) -> list[Path]:
@@ -101,11 +105,54 @@ def documented_k(conc) -> list[int]:
     return [next(k for lo, hi, k in table if lo <= c <= hi) for c in conc]
 
 
+def plot(models, g, drops, best, out_dir: Path) -> None:
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11, 4.6), dpi=200)
+
+    pred = models[best].predict(g.B, g.Lbar, g.K) / g.AL
+    for i, k in enumerate(sorted(g.K.unique())):
+        sel = (g.K == k).to_numpy()
+        ax1.scatter(g.tpot[sel], pred[sel], s=30, color=COLORS[i], edgecolor="white", linewidth=0.6,
+                    label=f"K = {k}", zorder=3)
+    lim = [0, max(g.tpot.max(), pred.max()) * 1.05]
+    ax1.plot(lim, lim, color="#666666", linestyle="--", linewidth=1.0, label="y = x")
+    ax1.set_xlim(lim)
+    ax1.set_ylim(lim)
+    ax1.set_xlabel("Measured TPOT (ms)")
+    ax1.set_ylabel(f"Predicted TPOT, {best} model (ms)")
+    ax1.grid(True, color="#D9D9D9", linewidth=0.6)
+    ax1.legend(loc="upper left", fontsize=8)
+
+    conc = drops[best]["concurrency"]
+    lines = [("Measured best K", drops[best]["measured_best_k"], COLORS[0], "o", "-", 0.0),
+             ("Predicted best K (linear)", drops["linear"]["predicted_best_k"], COLORS[3], "s", "--", -0.08),
+             ("Predicted best K (knee40)", drops["knee40"]["predicted_best_k"], COLORS[1], "D", "--", 0.08),
+             ("vLLM documented table", documented_k(conc), COLORS[2], "^", ":", 0.0)]
+    for label, ks, color, marker, style, dy in lines:
+        ax2.plot(conc, np.asarray(ks) + dy, color=color, marker=marker, linestyle=style, linewidth=1.6,
+                 markersize=6, label=label)
+    ax2.set_xscale("log", base=2)
+    ax2.set_xticks(conc)
+    ax2.set_xticklabels([str(c) for c in conc], rotation=45)
+    ax2.set_yticks(range(6))
+    ax2.set_ylim(-0.4, 5.4)
+    ax2.set_xlabel("Concurrency (requests)")
+    ax2.set_ylabel("Speculation length K (tokens)")
+    ax2.grid(True, color="#D9D9D9", linewidth=0.6)
+    ax2.legend(loc="lower left", fontsize=8)
+
+    fig.tight_layout()
+    out_dir.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_dir / "fig8_costmodel.pdf", bbox_inches="tight", metadata={"CreationDate": None})
+    fig.savefig(out_dir / "fig8_costmodel.png", dpi=200, bbox_inches="tight")
+    plt.close(fig)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--fit", nargs="+", required=True, help="E2 run directories with random-prompt rows")
     ap.add_argument("--validate", nargs="+", required=True, help="E2 run directories with Spec-Bench rows")
     ap.add_argument("--out", type=Path, default=ROOT / "results" / "summary" / "e4_costmodel_eval.json")
+    ap.add_argument("--fig-dir", type=Path, default=ROOT / "figures")
     args = ap.parse_args()
 
     d = prepare(load(rows_paths(args.fit)))
@@ -117,6 +164,12 @@ def main() -> None:
         m = fit_model(d, name)
         res["models"][name] = {**fit_errors(d, name), "specbench_tpot": specbench_tpot(m, g),
                                "drop_point": drop_point(m, g)}
+
+    best = min(MODELS, key=lambda n: res["models"][n]["specbench_tpot"]["overall"]["mape"])
+    res["best_on_specbench"] = best
+    drops = {n: res["models"][n]["drop_point"] for n in MODELS}
+    plot({n: fit_model(d, n) for n in MODELS}, g, drops, best, args.fig_dir)
+
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(res, indent=2) + "\n")
     print(json.dumps(res, indent=2))
