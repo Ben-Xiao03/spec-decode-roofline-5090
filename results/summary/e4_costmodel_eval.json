@@ -38,6 +38,12 @@
           "max_ape": 0.4298,
           "n": 60
         },
+        "within_fit_range": {
+          "max_concurrency": 64,
+          "mape": 0.1695,
+          "max_ape": 0.3522,
+          "n": 48
+        },
         "per_concurrency": {
           "1": {
             "mape": 0.0476,
@@ -170,6 +176,12 @@
           "max_ape": 0.4773,
           "n": 60
         },
+        "within_fit_range": {
+          "max_concurrency": 64,
+          "mape": 0.1526,
+          "max_ape": 0.3443,
+          "n": 48
+        },
         "per_concurrency": {
           "1": {
             "mape": 0.017,
@@ -301,6 +313,12 @@
           "mape": 0.1991,
           "max_ape": 0.4835,
           "n": 60
+        },
+        "within_fit_range": {
+          "max_concurrency": 64,
+          "mape": 0.1519,
+          "max_ape": 0.3491,
+          "n": 48
         },
         "per_concurrency": {
           "1": {

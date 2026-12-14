@@ -1,7 +1,7 @@
 """E4: held-out evaluation of the step-time cost model and the best-K drop-point check.
 
 Usage:
-  Python scripts/eval_costmodel.py --fit results/raw/e2/20261110_021734 results/raw/e2/20261110_042842 \
+  python scripts/eval_costmodel.py --fit results/raw/e2/20261110_021734 results/raw/e2/20261110_042842 \
       --validate results/raw/e2/20261110_005501 results/raw/e2/20261110_064430 results/raw/e2/20261110_171854
 """
 
@@ -71,9 +71,13 @@ def grid_means(v):
     return g.sort_values(["concurrency", "K"]).reset_index(drop=True)
 
 
-def specbench_tpot(m, g) -> dict:
+def specbench_tpot(m, g, max_fit_b) -> dict:
     pred = m.predict(g.B, g.Lbar, g.K) / g.AL
-    res = {"overall": ape_stats(pred, g.tpot), "per_concurrency": {}}
+    # Concurrencies above the largest one in the fit set are extrapolation, so report them apart.
+    inside = (g.concurrency <= max_fit_b).to_numpy()
+    res = {"overall": ape_stats(pred, g.tpot),
+           "within_fit_range": {"max_concurrency": int(max_fit_b), **ape_stats(pred[inside], g.tpot[inside])},
+           "per_concurrency": {}}
     for c in sorted(g.concurrency.unique()):
         sel = (g.concurrency == c).to_numpy()
         res["per_concurrency"][str(int(c))] = ape_stats(pred[sel], g.tpot[sel])
@@ -162,7 +166,7 @@ def main() -> None:
            "validate_runs": [Path(p).name for p in args.validate], "models": {}}
     for name in MODELS:
         m = fit_model(d, name)
-        res["models"][name] = {**fit_errors(d, name), "specbench_tpot": specbench_tpot(m, g),
+        res["models"][name] = {**fit_errors(d, name), "specbench_tpot": specbench_tpot(m, g, d.B.max()),
                                "drop_point": drop_point(m, g)}
 
     best = min(MODELS, key=lambda n: res["models"][n]["specbench_tpot"]["overall"]["mape"])
