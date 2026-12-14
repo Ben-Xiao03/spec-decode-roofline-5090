@@ -22,6 +22,7 @@ from fit_costmodel import load, prepare
 from specdec5090.costmodel.fit import fit
 
 MODELS = {"linear": ("linear", 40.0), "knee32": ("knee", 32.0), "knee40": ("knee", 40.0)}
+K_CHOICES = range(1, 6)
 
 
 def rows_paths(dirs) -> list[Path]:
@@ -78,6 +79,21 @@ def first_drop(conc, ks):
     return next((int(c) for c, k in zip(conc, ks) if k <= 1), None)
 
 
+def drop_point(m, g) -> dict:
+    g = g[g.K.isin(K_CHOICES)].copy()
+    g["pred_tpot"] = m.predict(g.B, g.Lbar, g.K) / g.AL
+    conc, measured, predicted = [], [], []
+    for c, sub in g.groupby("concurrency"):
+        conc.append(int(c))
+        measured.append(int(sub.loc[sub.tpot.idxmin(), "K"]))
+        predicted.append(int(sub.loc[sub.pred_tpot.idxmin(), "K"]))
+    m_drop, p_drop = first_drop(conc, measured), first_drop(conc, predicted)
+    within = (m_drop is not None and p_drop is not None
+              and abs(conc.index(m_drop) - conc.index(p_drop)) <= 1)
+    return {"concurrency": conc, "measured_best_k": measured, "predicted_best_k": predicted,
+            "measured_drop_to_k1": m_drop, "predicted_drop_to_k1": p_drop, "within_one_grid_step": within}
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--fit", nargs="+", required=True, help="E2 run directories with random-prompt rows")
@@ -92,8 +108,8 @@ def main() -> None:
            "validate_runs": [Path(p).name for p in args.validate], "models": {}}
     for name in MODELS:
         m = fit_model(d, name)
-        res["models"][name] = {**fit_errors(d, name), "specbench_tpot": specbench_tpot(m, g)}
-
+        res["models"][name] = {**fit_errors(d, name), "specbench_tpot": specbench_tpot(m, g),
+                               "drop_point": drop_point(m, g)}
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(res, indent=2) + "\n")
     print(json.dumps(res, indent=2))
