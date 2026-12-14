@@ -74,6 +74,10 @@ def specbench_tpot(m, g) -> dict:
     return res
 
 
+def first_drop(conc, ks):
+    return next((int(c) for c, k in zip(conc, ks) if k <= 1), None)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--fit", nargs="+", required=True, help="E2 run directories with random-prompt rows")
