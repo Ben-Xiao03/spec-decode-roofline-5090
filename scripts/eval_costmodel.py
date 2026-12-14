@@ -59,6 +59,12 @@ def fit_errors(d, name) -> dict:
     return res
 
 
+def grid_means(v):
+    g = v.groupby(["concurrency", "K"], as_index=False).agg(
+        B=("B", "first"), Lbar=("Lbar", "mean"), AL=("AL", "mean"), tpot=("mean_tpot_ms", "mean"))
+    return g.sort_values(["concurrency", "K"]).reset_index(drop=True)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--fit", nargs="+", required=True, help="E2 run directories with random-prompt rows")
